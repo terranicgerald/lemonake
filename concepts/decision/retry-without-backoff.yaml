@@ -1,0 +1,39 @@
+id: retry-without-backoff
+name: The Retry Without Backoff
+type: decision
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python]
+    pattern: '(retry|retries|attempt)[\s\S]{0,300}?time\.sleep\(\s*\d+(\.\d+)?\s*\)'
+  - kind: regex
+    scope: added_lines
+    languages: [javascript, typescript]
+    pattern: '(retry|retries|attempt)[\s\S]{0,300}?setTimeout\(\s*[\w.]{1,30}\s*,\s*\d+\s*\)'
+
+must_be_true:
+  - The delay between attempts is the same every time.
+  - A service that is failing because it is overloaded receives the retries at a fixed rate.
+  - Clients that failed together stay synchronised and retry together.
+  - Growing the delay after each attempt, with a random component, spreads the attempts out.
+
+do_not_say:
+  - Any specific figure for retry counts, delays, or added load.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That retries are the cause of every outage they appear in.
+  - That exponential backoff removes the need for a retry ceiling.
+
+the_alternative:
+  what: >-
+    Multiply the wait after each failure and add a random offset, so attempts get
+    further apart and clients that failed at the same moment stop arriving together.
+  why_not_always: >-
+    Growing delays mean a request that would have succeeded on the second try now
+    waits longer to do so. When the failure is a brief blip and the caller is
+    holding a user-facing request open, a short fixed delay recovers sooner.
+
+common_misconception: >-
+  That the random component is a detail. Without it, every client that failed in the
+  same instant waits the same interval and hits the service together again, which is
+  the pattern that keeps a recovering service down.

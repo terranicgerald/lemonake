@@ -1,0 +1,38 @@
+id: blocking-call-in-async
+name: The Blocking Call Inside async
+type: decision
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python]
+    pattern: 'async\s+def\s+\w+[\s\S]{0,400}?(time\.sleep\(|requests\.(get|post|put|patch|delete)\(|urlopen\(|\.execute\(\s*["'']SELECT)'
+  - kind: regex
+    scope: added_lines
+    languages: [javascript, typescript]
+    pattern: 'async\s+(function\s+\w+|\([^)]{0,60}\)\s*=>)[\s\S]{0,300}?(readFileSync|writeFileSync|execSync|deasync)\('
+
+must_be_true:
+  - An event loop runs one task at a time and switches only at an await point.
+  - A blocking call has no await point, so the loop cannot switch away from it.
+  - Every other pending task waits for that call to return, including unrelated requests.
+  - The async equivalent, or a thread pool, gives the loop a point to switch at.
+
+do_not_say:
+  - Any specific figure for requests blocked, latency added, or throughput lost.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That async code runs in parallel across cores.
+  - That marking a function async makes the calls inside it non-blocking.
+
+the_alternative:
+  what: >-
+    Call the async version of the library, or hand the blocking work to a thread
+    with a run-in-executor style call so the loop keeps serving other tasks.
+  why_not_always: >-
+    A thread hop costs something, and a call that returns quickly is not worth
+    moving. For work measured in microseconds the switch costs more than the block.
+
+common_misconception: >-
+  That async means concurrent by itself. Async gives the loop permission to switch
+  at await points. Code between two await points runs to completion with nothing
+  else making progress, so one blocking line stalls everything.

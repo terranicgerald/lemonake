@@ -1,0 +1,48 @@
+id: birthday-bound
+name: The Birthday Bound
+type: theorem
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python]
+    pattern: '(token_hex|token_urlsafe|urlsafe_b64encode|token_bytes)\(\s*([1-7])\s*\)'
+  - kind: regex
+    scope: added_lines
+    languages: [python, javascript, typescript]
+    pattern: '(uuid4\(\)|randomUUID\(\))[^\n]{0,40}\[\s*:\s*(4|6|8|10)\s*\]'
+  - kind: regex
+    scope: added_lines
+    languages: [python, javascript, typescript]
+    pattern: '(short_?id|shortId|slug|code)\s*=\s*[\s\S]{0,60}?(randint|random\(\)|choice\(|substring\(\s*0\s*,\s*([4-9])\s*\))'
+
+formal_statement: >-
+  Drawing uniformly at random from a space of N values, the chance that two draws
+  collide passes one half after roughly the square root of N draws, not after N.
+
+canonical_misstatement: >-
+  That a space of N possible identifiers is safe for close to N identifiers. The
+  relevant quantity is the number of pairs, which grows with the square of the
+  number of identifiers issued.
+
+what_it_constrains: >-
+  How many identifiers this code can issue before a repeat becomes likely. The
+  length of the identifier sets the size of the space, and the square root of that
+  space, not the space itself, is the practical ceiling.
+
+instance_check:
+  - The identifier is generated randomly rather than assigned by a counter or the database.
+  - The identifier is short enough that its space is small.
+  - A collision would cause incorrect behaviour rather than a retried insert.
+
+must_be_true:
+  - Collisions become likely near the square root of the size of the space.
+  - Every additional character multiplies the size of the space.
+  - A uniqueness constraint in the database turns a collision into a failed insert instead of a mix-up.
+  - Truncating a longer random value shrinks the space to the part that is kept.
+
+do_not_say:
+  - Any specific collision probability, expected count, or number of identifiers.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That a collision is impossible, or that it is certain.
+  - That using a UUID type makes truncation safe.

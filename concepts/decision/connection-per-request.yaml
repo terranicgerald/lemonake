@@ -1,0 +1,39 @@
+id: connection-per-request
+name: The Connection Opened Per Request
+type: decision
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python]
+    pattern: '@(app|router|bp|api|blueprint)\.(get|post|put|patch|delete|route)\([\s\S]{0,400}?(psycopg2?\.connect\(|sqlite3\.connect\(|pymongo\.MongoClient\(|redis\.Redis\()'
+  - kind: regex
+    scope: added_lines
+    languages: [javascript, typescript]
+    pattern: '(app|router)\.(get|post|put|delete)\(\s*["''`][^"''`]{1,60}["''`][\s\S]{0,400}?(createConnection\(|new\s+Client\(|new\s+MongoClient\()'
+
+must_be_true:
+  - A new connection is opened each time this handler runs and closed when it returns.
+  - Opening a connection costs a round trip and, where TLS is used, a handshake.
+  - A pool keeps a fixed set of connections open and hands them out for the duration of a request.
+  - The pool size also caps how many connections the database is asked to hold at once.
+
+do_not_say:
+  - Any specific figure for connection setup time, pool size, or throughput.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That connection pooling is always configured correctly by default.
+  - That a pool removes the limit on concurrent database work.
+
+the_alternative:
+  what: >-
+    Create the pool once when the process starts and take a connection from it for
+    each request, returning it when the request ends.
+  why_not_always: >-
+    A pool holds connections open whether or not they are in use, which a database
+    with a low connection limit and many application processes may not have room for.
+    Serverless functions that come and go often cannot keep one alive at all.
+
+common_misconception: >-
+  That the cost is only setup time. Each connection is also memory and a slot on the
+  database, so a handler that opens its own under load asks for as many connections
+  as there are concurrent requests.

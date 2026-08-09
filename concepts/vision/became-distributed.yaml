@@ -1,0 +1,36 @@
+id: became-distributed
+name: Your Project Became Distributed
+type: vision
+
+requires_evidence: 2
+evidence:
+  - work_outside_request_cycle
+  - network_call_to_own_service
+  - background_worker_added
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python]
+    pattern: '(@shared_task|celery|\.delay\(|\.apply_async\(|BackgroundTasks)'
+  - kind: regex
+    scope: added_lines
+    languages: [javascript, typescript]
+    pattern: '(new\s+Queue\(|bullmq|new\s+Worker\(|amqplib|kafkajs)'
+  - kind: regex
+    scope: added_lines
+    languages: [python, javascript, typescript, config]
+    pattern: '(docker-compose|services:\s*$|Procfile|worker:\s*(python|node|celery))'
+
+must_be_true:
+  - Part of the work now happens in a process that can fail on its own.
+  - A failure in one process no longer stops the other from running.
+  - The two processes communicate over something that can lose or delay a message.
+  - There is no single place that holds the whole state of an in-flight operation.
+
+do_not_say:
+  - Any specific figure for queue depth, latency, throughput, or failure rates.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - Any prediction about what the project will need next.
+  - That the project now needs orchestration, service discovery, or a mesh.
+  - Anything that would be equally true of a project that had not crossed this line.

@@ -1,0 +1,39 @@
+id: cache-without-invalidation
+name: The Cache With No Invalidation
+type: decision
+
+triggers:
+  - kind: regex
+    scope: full_file
+    languages: [python]
+    pattern: '\A(?![\s\S]{0,60000}?(cache\.(delete|clear|invalidate)|\.expire\(|cache_version|ttl=))[\s\S]{0,4000}?cache\.set\('
+  - kind: regex
+    scope: full_file
+    languages: [javascript, typescript]
+    pattern: '\A(?![\s\S]{0,60000}?(cache\.(del|delete|clear|invalidate)|\.expire\(|EX:|ttl))[\s\S]{0,4000}?cache\.set\('
+
+must_be_true:
+  - A cached value stays as it was when it was written.
+  - Nothing in this file removes or expires the entry after the underlying data changes.
+  - Readers keep getting the old value until the process or the store drops it.
+  - A time to live puts a bound on how stale the value can get without any invalidation logic.
+
+do_not_say:
+  - Any specific figure for hit rates, staleness windows, or speedups.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That the cache is definitely wrong, since data that never changes is safe to cache forever.
+  - That cache invalidation is impossible to get right.
+
+the_alternative:
+  what: >-
+    Give the entry a time to live, or delete it in the same code path that writes the
+    underlying data, so a change to the source removes the copy.
+  why_not_always: >-
+    Deleting on write means every writer has to know about every cache, which couples
+    parts of the system that were otherwise independent. A short time to live avoids
+    that coupling and costs some staleness instead.
+
+common_misconception: >-
+  That a cache is a performance change. It is a second copy of the data, and a second
+  copy is a second thing that can disagree with the first. The decision is how long
+  you can tolerate the disagreement.

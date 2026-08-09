@@ -1,0 +1,49 @@
+id: halting-problem
+name: The Halting Problem
+type: theorem
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python]
+    pattern: '\b(eval|exec)\s*\(\s*\w+'
+  - kind: regex
+    scope: added_lines
+    languages: [javascript, typescript]
+    pattern: '(new\s+Function\s*\(|\beval\s*\(\s*\w+|vm\.runInNewContext\()'
+  - kind: regex
+    scope: added_lines
+    languages: [python, javascript, typescript]
+    pattern: '(user_?(code|script|expression)|userCode|sandbox)\s*[=:][\s\S]{0,80}?(run|exec|eval|compile)\('
+
+formal_statement: >-
+  There is no algorithm that decides, for every program and input, whether that
+  program eventually stops. Any analyser that claims to answer for all cases can be
+  fed a program built to contradict its own answer.
+
+canonical_misstatement: >-
+  That this means you cannot tell whether any particular program terminates. Plenty
+  of individual programs are easy to decide. What is impossible is one procedure that
+  is correct for every program.
+
+what_it_constrains: >-
+  Whether this code can inspect the submitted program and rule out a loop that never
+  ends. It cannot in general, so the only reliable control is to run it with a limit
+  and stop it from the outside.
+
+instance_check:
+  - The code runs a program or expression that it did not write.
+  - The submitted program can express a loop or unbounded recursion.
+  - The code needs to know in advance whether the submission will finish.
+
+must_be_true:
+  - No analyser decides termination for all programs.
+  - A wall clock limit imposed from outside stops the run without deciding anything.
+  - A limit has to be enforced by something that can interrupt the running code.
+  - Restricting the submission language to one without unbounded loops makes the question decidable again.
+
+do_not_say:
+  - Any specific figure for timeouts, analysis coverage, or runtime.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That no program's termination can be determined.
+  - That a timeout solves the problem, rather than sidestepping the question.

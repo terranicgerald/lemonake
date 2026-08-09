@@ -1,0 +1,39 @@
+id: missing-transaction
+name: The Writes That Should Move Together
+type: decision
+
+triggers:
+  - kind: regex
+    scope: full_file
+    languages: [python]
+    pattern: '\A(?![\s\S]{0,60000}?(transaction\.atomic|session\.begin|with\s+conn\.transaction|BEGIN\b|@atomic))[\s\S]{0,4000}?\.save\(\)[\s\S]{0,400}?\.save\(\)'
+  - kind: regex
+    scope: full_file
+    languages: [javascript, typescript]
+    pattern: '\A(?![\s\S]{0,60000}?(\$transaction|beginTransaction|\.transaction\())[\s\S]{0,4000}?await\s+[\w.]{1,40}\.(create|update)\([\s\S]{0,400}?await\s+[\w.]{1,40}\.(create|update)\('
+
+must_be_true:
+  - The writes are sent as separate statements, each committing on its own.
+  - A failure after the first write leaves the first change in place and the second missing.
+  - A transaction makes the group commit together or not at all.
+  - Any reader between the two writes sees the half-finished state.
+
+do_not_say:
+  - Any specific figure for failure rates, corrupted rows, or recovery time.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That a transaction protects against every kind of partial failure, including ones outside the database.
+  - That these two writes are certainly related, since the code may not require them to be.
+
+the_alternative:
+  what: >-
+    Wrap the related writes in one transaction so the database applies all of them or
+    none of them, and no reader sees the state in between.
+  why_not_always: >-
+    A transaction holds locks until it commits, so a long one blocks other writers to
+    the same rows. Writes that are genuinely independent are better left separate than
+    grouped for the sake of it.
+
+common_misconception: >-
+  That the risk is an exception in the middle. The process can also be killed, the
+  connection can drop, or the machine can lose power. The database is the only place
+  that can promise the pair moves together.

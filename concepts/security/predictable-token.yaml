@@ -1,0 +1,80 @@
+id: predictable-token
+name: "Token Randomness"
+type: security
+severity: high
+
+# Added beyond the brief's six files so the `safe` block for a cryptographically
+# secure random source has a vulnerability class to live in. See DECISIONS.md.
+found:
+  triggers:
+    - kind: regex
+      pattern: '(?i)\b(token|secret|nonce|session_?id|reset_?code|api_?key)\w*\s*=\s*(random\.|uuid\.uuid1\()'
+      languages: [python]
+      scope: added_lines
+    - kind: regex
+      # Same rule as the function-name trigger below: the name ends on the
+      # noun. `secretSanta = pairs.sort(() => Math.random() - 0.5)` is a
+      # shuffle, and calling it a token is the wrong lesson on correct code.
+      pattern: '(?i)\b\w*(token|secret|nonce|session_?id|reset_?code|api_?key)\s*=\s*[^;\n]{0,40}Math\.random\('
+      languages: [javascript, typescript]
+      scope: added_lines
+    # A function whose own name says it mints a token, drawing from the
+    # non-cryptographic generator.
+    - kind: regex
+      pattern: '(?i)def\s+\w*(token|nonce|otp|secret|reset_?code|session_?id)\w*\s*\([^)]*\)[\s\S]{0,200}?\b(random\.(randint|choice|choices|sample|random)|uuid\.uuid1)\('
+      languages: [python]
+      scope: added_lines
+    - kind: regex
+      pattern: 'random\.(choice|choices|randint|sample)\([^)]*\)[^\n]{0,40}(token|secret|code)'
+      languages: [python]
+      scope: added_lines
+    # The same name-says-what-it-mints shape in JavaScript, where the value is
+    # usually returned rather than assigned and the trigger above never sees it.
+    - kind: regex
+      # The name must end on the noun. `tokenList` and `secretSanta` are not
+      # token minters, and both appear in ordinary code near a Math.random.
+      pattern: '(?i)\b(function|const|let|var)\s+\w*(token|nonce|otp|secret|reset_?code|session_?id)\b[\s\S]{0,200}?\bMath\.random\('
+      languages: [javascript, typescript]
+      scope: added_lines
+  the_exposure: >
+    A general purpose generator produces a predictable stream from its
+    internal state. Given enough observed values an attacker reconstructs
+    that state and computes the tokens issued to everybody else.
+  the_fix: >
+    Draw the value from the operating system's cryptographic source, which
+    the standard library exposes for exactly this purpose.
+
+safe:
+  triggers:
+    - kind: regex
+      pattern: '\bsecrets\.(token_hex|token_urlsafe|token_bytes|choice|randbelow)\('
+      languages: [python]
+      scope: added_lines
+    - kind: regex
+      pattern: '\b(crypto\.randomBytes|crypto\.randomUUID|getRandomValues)\('
+      languages: [javascript, typescript]
+      scope: added_lines
+    - kind: regex
+      pattern: '\bos\.urandom\('
+      languages: [python]
+      scope: added_lines
+  the_mechanism: >
+    The value comes from the operating system's entropy pool rather than a
+    seeded algorithm, so observing previous outputs tells an attacker nothing
+    about the next one.
+  when_it_breaks: >
+    A token drawn from a good source but cut too short to resist guessing, or
+    a second code path elsewhere in the project that still reaches for the
+    ordinary random module because it only needed something unique.
+  common_in_practice: true
+
+must_be_true:
+  - "An ordinary random generator is deterministic given its state."
+  - "Observed outputs can reveal the generator's internal state."
+  - "A cryptographic source draws from operating system entropy."
+
+do_not_say:
+  - "Any specific figure for how many outputs reveal the state."
+  - "Any specific bit length or entropy figure."
+  - "Any claim about what the agent decided, considered, chose, or avoided."
+  - "Good job or any congratulatory framing."

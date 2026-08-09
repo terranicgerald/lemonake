@@ -1,0 +1,39 @@
+id: sync-work-in-request
+name: The Work That Belongs In A Queue
+type: decision
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python]
+    pattern: '@(app|router|bp|api|blueprint)\.(get|post|put|patch|delete|route)\([\s\S]{0,500}?(send_mail|send_email|smtplib|sendgrid|\.send\(\)|Image\.open|ffmpeg|subprocess\.(run|call|Popen))'
+  - kind: regex
+    scope: added_lines
+    languages: [javascript, typescript]
+    pattern: '(app|router)\.(get|post|put|delete)\(\s*["''`][^"''`]{1,60}["''`][\s\S]{0,500}?(sendMail|nodemailer|sharp\(|ffmpeg|execSync|spawnSync)'
+
+must_be_true:
+  - The caller waits for this work to finish before the response is sent.
+  - The response time includes whatever the slow step takes, including a third party being slow.
+  - A queue lets the handler record the intent and return, with a worker doing the work after.
+  - Moving the work out means the caller no longer learns directly whether it succeeded.
+
+do_not_say:
+  - Any specific figure for response times, timeouts, or queue depth.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That a queue makes the work faster, since it only moves who waits for it.
+  - That every slow operation belongs in a queue.
+
+the_alternative:
+  what: >-
+    Write a job, return to the caller, and let a worker process pick the job up and
+    do the slow part outside the request.
+  why_not_always: >-
+    A queue adds a process to run, a place to put the jobs, and a path for failures
+    that no longer surface in the response. For work the user must see the result of
+    before continuing, doing it inline is the honest choice.
+
+common_misconception: >-
+  That the queue makes the work disappear. It moves the work to a place where the
+  user is not waiting for it, and adds the question of what happens when it fails
+  with nobody watching.

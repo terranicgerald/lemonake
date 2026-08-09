@@ -1,0 +1,49 @@
+id: two-generals
+name: The Two Generals Problem
+type: theorem
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python, javascript, typescript]
+    pattern: '(webhook|callback_url|callbackUrl)[\s\S]{0,200}?(confirm|acknowledge|mark_?(as_)?(paid|sent|complete))'
+  - kind: regex
+    scope: added_lines
+    languages: [python, javascript, typescript]
+    pattern: '(ack|acknowledge)\w{0,12}\s*\([\s\S]{0,120}?(timeout|retry)'
+  - kind: regex
+    scope: added_lines
+    languages: [python, javascript, typescript]
+    pattern: '(requests\.post|axios\.post|fetch)\([\s\S]{0,200}?\b(timeout|signal)\b[\s\S]{0,120}?(mark|update|set)_?\w{0,16}(status|state|paid|sent)'
+
+formal_statement: >-
+  Two parties communicating over a channel that can drop messages cannot reach
+  common knowledge of an agreed action. No finite exchange of acknowledgements
+  makes both sides certain the other has committed.
+
+canonical_misstatement: >-
+  That one more acknowledgement closes the gap. Each acknowledgement moves the
+  uncertainty to the other side rather than removing it, because the last message
+  sent is always the one that might not arrive.
+
+what_it_constrains: >-
+  Whether this code can ever be certain the other side received the message. It
+  cannot, so the design has to survive the case where the two sides disagree about
+  what happened.
+
+instance_check:
+  - Two separate processes exchange a message over a network that can lose it.
+  - One side records a state change based on believing the other side received something.
+  - There is no shared store that both sides commit to atomically.
+
+must_be_true:
+  - A lost acknowledgement is indistinguishable from a lost message.
+  - The sender cannot tell a slow response from a response that will never come.
+  - Making the operation safe to repeat turns the uncertainty into a duplicate rather than a mix-up.
+  - Reconciling the two sides afterwards is the practical answer, not more handshaking.
+
+do_not_say:
+  - Any specific figure for message loss, timeout values, or duplicate rates.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That a sufficiently reliable network solves this.
+  - That TCP guarantees the application on the other side processed the message.

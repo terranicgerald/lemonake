@@ -1,0 +1,40 @@
+id: debug-in-production
+name: "Debug Mode"
+type: security
+severity: medium
+
+found:
+  triggers:
+    - kind: regex
+      pattern: '(?i)\bDEBUG["'']?\]?\s*[:=]\s*(True|1|["'']?true["'']?)\b'
+      languages: [python, config]
+      scope: added_lines
+    - kind: regex
+      pattern: '\.run\([^)]*debug\s*=\s*True'
+      languages: [python]
+      scope: added_lines
+    - kind: regex
+      pattern: '(?i)\bALLOWED_HOSTS\s*=\s*\[\s*["'']\*["'']\s*\]'
+      languages: [python, config]
+      scope: added_lines
+    - kind: regex
+      pattern: '(?i)\b(show|expose|send)_?(stack_?trace|error_?details)\s*[:=]\s*(true|1)'
+      languages: [any]
+      scope: added_lines
+  the_exposure: >
+    Error pages render the stack trace, local variable values, and often
+    fragments of configuration. An attacker who can trigger an exception
+    reads the internals of the running process from the response body.
+  the_fix: >
+    Drive the flag from the environment so the deployable default is off and
+    only a local run turns it on.
+
+must_be_true:
+  - "Debug error pages disclose internal state to whoever triggers them."
+  - "A hardcoded true has no way to differ between local and deployed runs."
+  - "Triggering an exception is usually easier than it looks."
+
+do_not_say:
+  - "Any specific figure about exploitation rates or incident counts."
+  - "Any claim about what the agent decided, considered, chose, or avoided."
+  - "That this only matters if the application is public."

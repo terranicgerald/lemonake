@@ -1,0 +1,47 @@
+id: unbounded-pagination
+name: The Query With No Ceiling
+type: decision
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python]
+    pattern: '\.objects\.all\(\)(?!\s*\[)'
+  - kind: regex
+    scope: added_lines
+    languages: [python]
+    pattern: 'cursor\.fetchall\(\)'
+  - kind: regex
+    scope: added_lines
+    languages: [sql, python, javascript, typescript]
+    pattern: 'SELECT\s+\*\s+FROM\s+\w+\s*(;|["'']\s*\))'
+  - kind: regex
+    scope: added_lines
+    languages: [javascript, typescript]
+    pattern: '\.find\(\s*(\{\s*\})?\s*\)(?![\s\S]{0,40}\.limit\()'
+
+must_be_true:
+  - The query returns every matching row, however many that is.
+  - The whole result set is held in memory in the process at once.
+  - The cost grows with the size of the table, not with the size of the page.
+  - A limit with an offset or a cursor bounds both the memory and the response.
+
+do_not_say:
+  - Any specific figure for row counts, memory used, or response size.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That this will run out of memory, since the table may be small and stay small.
+  - That offset pagination and cursor pagination are interchangeable at any depth.
+
+the_alternative:
+  what: >-
+    Ask for a bounded page, and return a cursor or an offset the caller can use to
+    ask for the next one.
+  why_not_always: >-
+    Pagination pushes work onto every caller, and for a table that is small by
+    construction, such as a list of countries or plan tiers, the ceiling adds code
+    that will never do anything.
+
+common_misconception: >-
+  That this is safe because the table is small today. The query does not have a limit,
+  so its cost is set by whatever the table grows into, and the code that reads it will
+  not change when that happens.

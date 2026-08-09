@@ -1,0 +1,49 @@
+id: amdahls-law
+name: Amdahl's Law
+type: theorem
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python]
+    pattern: '(multiprocessing\.Pool|ProcessPoolExecutor|ThreadPoolExecutor)\(\s*(max_workers\s*=\s*)?\d'
+  - kind: regex
+    scope: added_lines
+    languages: [python, javascript, typescript, config]
+    pattern: '(num_?workers|numWorkers|worker_?count|workerCount|concurrency|parallelism)\s*[=:]\s*\d+'
+  - kind: regex
+    scope: added_lines
+    languages: [javascript, typescript]
+    pattern: '(new\s+Worker\(|cluster\.fork\(\)|os\.cpus\(\)\.length)'
+
+formal_statement: >-
+  The speedup from parallelising a task is bounded by the fraction of the work that
+  stays sequential. If a portion p must run in order, the total speedup cannot exceed
+  one divided by p, no matter how many workers are added.
+
+canonical_misstatement: >-
+  That doubling the workers halves the time. That would only hold if all of the work
+  were parallel. The sequential portion is unaffected by worker count and becomes the
+  floor.
+
+what_it_constrains: >-
+  How much the worker count in this code can buy. Whatever part of the job is setup,
+  coordination, or a single shared resource does not shrink when more workers are
+  added, and it sets the limit.
+
+instance_check:
+  - The code divides work across a configurable number of workers or processes.
+  - Some part of the job runs once regardless of worker count, such as setup or a final merge.
+  - The workers contend for something shared, such as a database, a lock, or a disk.
+
+must_be_true:
+  - The sequential portion does not shrink when workers are added.
+  - Coordination between workers is itself work that grows with worker count.
+  - A shared resource that all workers wait on behaves as sequential time.
+  - Beyond some worker count the added coordination costs more than the added parallelism.
+
+do_not_say:
+  - Any specific speedup, worker count, or percentage of parallel work.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That this code will not get faster, since the sequential fraction is not visible here.
+  - That the law only applies to CPU-bound work.

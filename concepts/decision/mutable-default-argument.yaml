@@ -1,0 +1,35 @@
+id: mutable-default-argument
+name: The Mutable Default Argument
+type: decision
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python]
+    pattern: 'def\s+\w+\s*\([^)]{0,200}=\s*(\[\s*\]|\{\s*\}|set\(\)|dict\(\)|list\(\))'
+
+must_be_true:
+  - The default value is evaluated once, when the function is defined.
+  - Every call that does not pass the argument shares the same object.
+  - A mutation made during one call is visible to the next call.
+  - Using None as the default and building the container inside the body gives each call its own.
+
+do_not_say:
+  - Any specific figure about how often this bug appears or what it costs.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That Python evaluates defaults on every call.
+  - That this is always a bug, since a deliberately shared cache uses the same mechanism.
+
+the_alternative:
+  what: >-
+    Default the parameter to None and create the list or dict in the first line of
+    the body when the caller passed nothing.
+  why_not_always: >-
+    The shared object is occasionally what you want, as a memo table that outlives
+    a single call. Written on purpose it is a cache; written by accident it is a
+    value that leaks between callers.
+
+common_misconception: >-
+  That the default is rebuilt for each call. It is built once at definition time and
+  bound to the function, so the empty list in the signature is one list for the life
+  of the process.

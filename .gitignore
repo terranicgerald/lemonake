@@ -1,0 +1,12 @@
+# lemonake session state. Never commit; it is per-session scratch.
+.lemonake/
+
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage

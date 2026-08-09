@@ -1,0 +1,14 @@
+{
+  "name": "lemonake",
+  "version": "0.1.0",
+  "description": "Tells you what the coding agent just did to your project, why, and what it means, in a box, at the moment it happens.",
+  "author": {
+    "name": "terranicgerald",
+    "email": "signleft66@gmail.com",
+    "url": "https://github.com/terranicgerald"
+  },
+  "homepage": "https://github.com/terranicgerald/lemonake",
+  "repository": "https://github.com/terranicgerald/lemonake",
+  "license": "MIT",
+  "keywords": ["security", "code-review", "education", "hooks"]
+}

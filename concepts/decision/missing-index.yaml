@@ -1,0 +1,43 @@
+id: missing-index
+name: The Filtered Column With No Index
+type: decision
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python]
+    pattern: '\.(filter|get|exclude)\(\s*(email|username|slug|status|token|user_id|owner_id|tenant_id|account_id)\s*='
+  - kind: regex
+    scope: added_lines
+    languages: [javascript, typescript]
+    pattern: '\.(find|findOne|findFirst|findUnique)\(\s*\{\s*(where:\s*\{\s*)?(email|username|slug|status|token|userId|ownerId|tenantId)\s*:'
+  - kind: regex
+    scope: added_lines
+    languages: [sql]
+    pattern: 'WHERE\s+(email|username|slug|status|token|user_id|owner_id|tenant_id)\s*='
+
+must_be_true:
+  - Without an index the database checks rows one by one until it has found them all.
+  - An index is a second structure that maps the column value to the matching rows.
+  - The index has to be updated on every insert, update and delete of that column.
+  - An index is only used when the query's filter matches how the index is built.
+
+do_not_say:
+  - Any specific figure for query time, rows scanned, or index size.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That this column has no index, since nothing in this file shows the schema.
+  - That adding an index is free, or that more indexes are always better.
+
+the_alternative:
+  what: >-
+    Declare an index on the column the query filters by, so lookups go through the
+    index rather than reading every row.
+  why_not_always: >-
+    Every index makes writes slower and takes storage, and a column with few distinct
+    values, such as a two-state flag, gives the planner little to narrow down. On a
+    write-heavy table an index that is rarely used is a straight loss.
+
+common_misconception: >-
+  That indexes make the database faster in general. An index speeds up the lookups it
+  matches and slows down every write to the column. It is a trade you make per column
+  and per query shape, not a setting you turn up.

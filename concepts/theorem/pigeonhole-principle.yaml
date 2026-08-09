@@ -1,0 +1,49 @@
+id: pigeonhole-principle
+name: The Pigeonhole Principle
+type: theorem
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python, javascript, typescript]
+    pattern: '(hash|crc32|md5|sha1)\w{0,12}\([^\n)]{0,60}\)\s*%\s*\w+'
+  - kind: regex
+    scope: added_lines
+    languages: [python, javascript, typescript, config]
+    pattern: '(num_?shards|numShards|shard_?count|bucket_?count|num_?partitions|partitions)\s*[=:]\s*\d+'
+  - kind: regex
+    scope: added_lines
+    languages: [python, javascript, typescript]
+    pattern: '(shard|bucket|partition)_?(key|index|id)?\s*=\s*[\s\S]{0,40}?%\s*\d+'
+
+formal_statement: >-
+  If more than n items are placed into n containers, at least one container holds
+  more than one item. No assignment rule avoids this once the item count exceeds the
+  container count.
+
+canonical_misstatement: >-
+  That a good enough hash function spreads items so that no bucket collides. A hash
+  chooses which items share a bucket, not whether any do. Once there are more inputs
+  than buckets, sharing is forced.
+
+what_it_constrains: >-
+  Whether this code can treat a bucket as holding one item. It cannot once the input
+  space is larger than the bucket count, so the code has to handle a bucket holding
+  several.
+
+instance_check:
+  - Items are mapped into a fixed number of buckets, shards, or slots.
+  - The number of possible items is larger than the number of buckets.
+  - The code's behaviour depends on what happens when two items land in the same bucket.
+
+must_be_true:
+  - Collisions are forced by counting, not caused by a weak hash.
+  - A better hash changes which items collide and how evenly, never whether collisions occur.
+  - Uneven distribution means some buckets hold far more than the average.
+  - Changing the bucket count moves nearly every item to a different bucket.
+
+do_not_say:
+  - Any specific figure for collision counts, bucket sizes, or distribution.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That a cryptographic hash prevents collisions.
+  - That collisions here are a bug, since a bucket holding several items is often correct.

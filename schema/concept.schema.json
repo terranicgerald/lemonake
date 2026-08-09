@@ -1,0 +1,152 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemonake.dev/schema/concept.schema.json",
+  "title": "lemonake concept file",
+  "type": "object",
+  "required": ["id", "name", "type", "must_be_true", "do_not_say"],
+  "additionalProperties": false,
+
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 40
+    },
+    "name": { "type": "string", "minLength": 3, "maxLength": 60 },
+    "type": { "enum": ["security", "decision", "theorem", "vision"] },
+
+    "triggers": { "$ref": "#/definitions/triggers" },
+
+    "must_be_true": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": { "$ref": "#/definitions/claim" }
+    },
+    "do_not_say": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": { "$ref": "#/definitions/claim" }
+    },
+
+    "severity": { "enum": ["high", "medium"] },
+    "found": {
+      "type": "object",
+      "required": ["triggers", "the_exposure", "the_fix"],
+      "additionalProperties": false,
+      "properties": {
+        "triggers": { "$ref": "#/definitions/triggers" },
+        "the_exposure": { "$ref": "#/definitions/prose" },
+        "the_fix": { "$ref": "#/definitions/prose" }
+      }
+    },
+    "safe": {
+      "type": "object",
+      "required": ["triggers", "the_mechanism", "when_it_breaks"],
+      "additionalProperties": false,
+      "properties": {
+        "triggers": { "$ref": "#/definitions/triggers" },
+        "the_mechanism": { "$ref": "#/definitions/prose" },
+        "when_it_breaks": { "$ref": "#/definitions/prose" },
+        "common_in_practice": { "type": "boolean" }
+      }
+    },
+
+    "the_alternative": {
+      "type": "object",
+      "required": ["what", "why_not_always"],
+      "additionalProperties": false,
+      "properties": {
+        "what": { "$ref": "#/definitions/prose" },
+        "why_not_always": { "$ref": "#/definitions/prose" }
+      }
+    },
+    "common_misconception": { "$ref": "#/definitions/prose" },
+
+    "formal_statement": { "$ref": "#/definitions/prose" },
+    "canonical_misstatement": { "$ref": "#/definitions/prose" },
+    "what_it_constrains": { "$ref": "#/definitions/prose" },
+    "instance_check": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": { "$ref": "#/definitions/claim" }
+    },
+
+    "requires_evidence": { "type": "integer", "minimum": 1, "maximum": 3 },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "enum": [
+          "persistent_storage_added",
+          "work_outside_request_cycle",
+          "second_entity_with_ownership",
+          "network_call_to_own_service",
+          "cache_layer_added",
+          "background_worker_added"
+        ]
+      }
+    }
+  },
+
+  "definitions": {
+    "claim": { "type": "string", "minLength": 8, "maxLength": 200 },
+    "prose": { "type": "string", "minLength": 20, "maxLength": 400 },
+    "triggers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["kind", "pattern", "scope"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": { "enum": ["regex"] },
+          "pattern": { "type": "string", "minLength": 4 },
+          "scope": { "enum": ["added_lines", "full_file", "file_path"] },
+          "languages": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "python", "javascript", "typescript", "go", "ruby",
+                "java", "php", "rust", "csharp", "sql", "config", "any"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "security" } }, "required": ["type"] },
+      "then": {
+        "required": ["severity", "found"],
+        "not": { "required": ["triggers"] }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "decision" } }, "required": ["type"] },
+      "then": {
+        "required": ["triggers", "the_alternative", "common_misconception"]
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "theorem" } }, "required": ["type"] },
+      "then": {
+        "required": [
+          "triggers", "formal_statement", "canonical_misstatement",
+          "what_it_constrains", "instance_check"
+        ]
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "vision" } }, "required": ["type"] },
+      "then": { "required": ["triggers", "requires_evidence", "evidence"] }
+    }
+  ]
+}

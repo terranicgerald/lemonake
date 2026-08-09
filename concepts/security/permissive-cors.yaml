@@ -1,0 +1,44 @@
+id: permissive-cors
+name: "CORS With Credentials"
+type: security
+severity: high
+
+found:
+  triggers:
+    - kind: regex
+      pattern: '(?s)allow_origins\s*=\s*\[\s*["'']\*["'']\s*\][^)]{0,200}allow_credentials\s*=\s*True'
+      languages: [python]
+      scope: added_lines
+    - kind: regex
+      pattern: '(?s)allow_credentials\s*=\s*True[^)]{0,200}allow_origins\s*=\s*\[\s*["'']\*["'']\s*\]'
+      languages: [python]
+      scope: added_lines
+    - kind: regex
+      pattern: '(?s)origin\s*:\s*["'']\*["''][^}]{0,200}credentials\s*:\s*true'
+      languages: [javascript, typescript]
+      scope: added_lines
+    - kind: regex
+      pattern: '(?s)credentials\s*:\s*true[^}]{0,200}origin\s*:\s*["'']\*["'']'
+      languages: [javascript, typescript]
+      scope: added_lines
+    - kind: regex
+      pattern: 'Access-Control-Allow-Origin["'']\s*[:,]\s*["'']\*'
+      languages: [any]
+      scope: added_lines
+  the_exposure: >
+    Any website a signed-in user visits can call this API from their browser
+    with their cookies attached and read the response. The user does not
+    have to do anything beyond loading the attacker's page.
+  the_fix: >
+    List the origins that are actually allowed, or drop credentials if the
+    API is genuinely public and needs no session.
+
+must_be_true:
+  - "The browser attaches cookies when credentials are allowed."
+  - "A wildcard origin means every site, not every site you trust."
+  - "The request runs with the user's session, from the attacker's page."
+
+do_not_say:
+  - "Any specific figure about attack frequency or affected users."
+  - "Any claim about what the agent decided, considered, chose, or avoided."
+  - "That CORS is a server-side access control mechanism."

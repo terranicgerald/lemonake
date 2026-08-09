@@ -1,0 +1,40 @@
+id: broad-exception-swallow
+name: The Swallowed Exception
+type: decision
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python]
+    pattern: 'except\s*(\(?\s*(Exception|BaseException)\s*\)?)?\s*(as\s+\w+)?\s*:\s*\n\s+(pass|return\s+None\s*$|return\s*$|continue)'
+  - kind: regex
+    scope: added_lines
+    languages: [javascript, typescript]
+    pattern: 'catch\s*(\([^)]{0,40}\))?\s*\{\s*\}'
+
+must_be_true:
+  - The handler catches every exception type, including ones it was not written for.
+  - Discarding the exception discards the only record that the operation failed.
+  - The code after the handler runs as though the operation succeeded.
+  - Catching the specific expected type lets the unexpected ones travel up.
+
+do_not_say:
+  - Any specific figure about bugs caused, time lost, or incident frequency.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That exceptions should never be caught broadly, since top level handlers do exactly that.
+  - That logging the exception makes the control flow correct.
+
+the_alternative:
+  what: >-
+    Catch the specific exception the operation can raise, and let anything else
+    propagate to a caller that can decide what to do.
+  why_not_always: >-
+    At the outermost boundary of a server or a worker, catching everything is the
+    right move: it keeps one bad request from taking down the process. The problem
+    is catching everything deep inside, where nothing above learns that a step
+    failed.
+
+common_misconception: >-
+  That a swallowed exception means the error went away. The failure still happened.
+  What went away is the evidence, so the next thing to break is a value that is
+  wrong rather than a stack trace that points at the cause.

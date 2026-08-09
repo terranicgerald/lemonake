@@ -1,0 +1,49 @@
+id: cap-theorem
+name: The CAP Theorem
+type: theorem
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python, javascript, typescript, config]
+    pattern: '(read_?replica|readReplica|replica_?set|replicaSet|secondary_?preferred|readPreference)'
+  - kind: regex
+    scope: added_lines
+    languages: [python, javascript, typescript, config]
+    pattern: '(multi_?region|multiRegion|cross_?region|failover|standby_?host)'
+  - kind: regex
+    scope: added_lines
+    languages: [python, javascript, typescript]
+    pattern: '(eventual(ly)?_?consistent|eventualConsistency|quorum|write_?concern|writeConcern|consistency_?level)'
+
+formal_statement: >-
+  A distributed data store cannot simultaneously guarantee that every read sees the
+  latest write and that every request receives a response, in the presence of a
+  network partition between its nodes.
+
+canonical_misstatement: >-
+  That you pick two of consistency, availability and partition tolerance. Partitions
+  are a fact of the network, not an option. The choice is what to do while one is
+  happening: refuse requests, or answer with possibly stale data.
+
+what_it_constrains: >-
+  What this code does when the replica cannot reach the primary. It has to either
+  serve data that may be out of date or return an error, and the configuration here
+  is where that answer gets decided.
+
+instance_check:
+  - The code reads from or writes to a store that has more than one node.
+  - The nodes can be separated by a network failure while both stay running.
+  - There is a read path that could observe a write that has not arrived yet.
+
+must_be_true:
+  - A partition is a failure of the network between nodes, not of the nodes themselves.
+  - During a partition a node can answer with stale data or refuse to answer.
+  - Replication lag makes a read replica return older data even with no partition at all.
+  - The choice is made per operation, not once for the whole system.
+
+do_not_say:
+  - Any specific figure for replication lag, partition frequency, or downtime.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That you choose two of the three letters.
+  - That a single database server is subject to this theorem.

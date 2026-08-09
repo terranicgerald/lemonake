@@ -1,0 +1,40 @@
+id: retry-without-idempotency
+name: The Retry Without Idempotency
+type: decision
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python]
+    pattern: '(retry|retries|max_attempts|attempt)[\s\S]{0,300}?(requests\.post\(|\.charge\(|\.create\(|stripe\.|\.send_message\()'
+  - kind: regex
+    scope: added_lines
+    languages: [javascript, typescript]
+    pattern: '(retry|retries|maxAttempts|attempt)[\s\S]{0,300}?(axios\.post\(|fetch\([^)]{0,120}method:\s*["'']POST)'
+
+must_be_true:
+  - A timeout tells the caller nothing about whether the server processed the request.
+  - Retrying after a timeout can run the same operation a second time.
+  - An idempotency key lets the server recognise the repeat and return the first result.
+  - Reads are naturally safe to repeat; writes are not, unless the server makes them so.
+
+do_not_say:
+  - Any specific figure for duplicate rates, charges, or failure counts.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That the HTTP method alone determines whether a retry is safe.
+  - That a database transaction on the client side prevents the duplicate.
+
+the_alternative:
+  what: >-
+    Generate a unique key per logical operation, send it with every attempt, and
+    have the server store it so a repeat returns the original result instead of
+    doing the work again.
+  why_not_always: >-
+    The server has to keep those keys and check them, which is state it did not
+    have before. For an operation that is already safe to repeat, such as setting
+    a field to a fixed value, the key buys nothing.
+
+common_misconception: >-
+  That a failed request did not happen. A timeout is the absence of an answer, not
+  an answer. The write may have completed and the response may have been lost on the
+  way back.

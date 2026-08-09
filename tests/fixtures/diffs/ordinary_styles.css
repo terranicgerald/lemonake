@@ -1,0 +1,3 @@
+.card { border-radius: 8px; padding: 16px; background: var(--surface); }
+.card h3 { margin: 0 0 8px; font-size: 1.1rem; }
+.card .bio { color: var(--muted); line-height: 1.5; }

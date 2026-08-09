@@ -1,0 +1,43 @@
+id: missing-authorization
+name: "Authorization"
+type: security
+severity: high
+
+# `found` only. There is no single construct whose presence proves an
+# authorization check is correct, so a `safe` trigger here would match code
+# that is still vulnerable and tell the reader they are protected when they
+# are not. See DECISIONS.md.
+found:
+  triggers:
+    # Write methods only, and only when no ownership or permission check appears
+    # anywhere nearby. A GET of a record by id is public far too often for the
+    # bare route shape to be evidence of anything: firing on it would report a
+    # hole in every ordinary read endpoint. Writes to an object named by a
+    # caller-supplied id, with nothing checking who the caller is, are the case
+    # that is worth interrupting for.
+    - kind: regex
+      pattern: '@(app|router|api|bp)\.(post|put|patch|delete)\(\s*["''][^"'']*(<(int:)?\w*id>|\{\w*id\})(?![\s\S]{0,700}?(current_user|request\.user|g\.user|session\[|owner|permission|has_perm|is_admin|is_staff|authoriz|require_|check_access|can_edit|abort\(40))'
+      languages: [python]
+      scope: added_lines
+    - kind: regex
+      pattern: '\b(router|app)\.(post|put|patch|delete)\(\s*["''][^"'']*:\w*[Ii]d(?![\s\S]{0,700}?(req\.user|currentUser|ctx\.user|session\.|owner|permission|isAdmin|authoriz|requireAuth|canEdit|res\.status\(40))'
+      languages: [javascript, typescript]
+      scope: added_lines
+  the_exposure: >
+    A logged-in user can change the identifier in the URL and reach a record
+    that belongs to somebody else. Every row the query can return is
+    reachable by anyone who can reach the endpoint at all.
+  the_fix: >
+    Scope the lookup to the caller, so the query itself cannot return a row
+    the caller does not own, rather than fetching first and checking after.
+
+must_be_true:
+  - "Authentication establishes identity, not permission."
+  - "A record identifier in a URL is user-controlled input."
+  - "A valid token says who is calling, not what they may touch."
+
+do_not_say:
+  - "Any specific figure about how common this flaw is."
+  - "Any claim about what the agent decided, considered, chose, or avoided."
+  - "That a framework's login decorator also enforces ownership."
+  - "That the identifier being a UUID makes the endpoint safe."

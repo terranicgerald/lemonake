@@ -1,0 +1,43 @@
+id: n-plus-one-query
+name: The N+1 Query
+type: decision
+
+triggers:
+  - kind: regex
+    scope: added_lines
+    languages: [python]
+    pattern: 'for\s+\w+\s+in\s+[^\n:]{1,80}:[\s\S]{0,300}?\.(objects\.(get|filter)|query\(|execute\(|fetchone\(|find_one\()'
+  - kind: regex
+    scope: added_lines
+    languages: [javascript, typescript]
+    pattern: 'for\s*\((?:const|let|var)[^\n)]{1,80}\)\s*\{[\s\S]{0,300}?await\s+[\w.]{1,40}\.(find|findOne|findUnique|query|get)\('
+  - kind: regex
+    scope: added_lines
+    languages: [javascript, typescript]
+    pattern: '\.map\(\s*async[\s\S]{0,200}?await\s+[\w.]{1,40}\.(find|findOne|findUnique|query)\('
+
+must_be_true:
+  - Each iteration of the loop sends its own query to the database.
+  - The number of queries grows with the number of rows returned by the first query.
+  - A join or a prefetch fetches the related rows in one additional query instead.
+  - Round trip cost is per query, not per row, so batching changes the shape of the cost.
+
+do_not_say:
+  - Any specific figure for how much slower the loop is, or how long a query takes.
+  - Any claim about what the agent decided, considered, chose, or avoided.
+  - That this will definitely be slow, since the row count is not visible here.
+  - That an ORM always hides this problem, or always causes it.
+
+the_alternative:
+  what: >-
+    Fetch the related rows in one query, with a join or the ORM's prefetch, then
+    read them from memory inside the loop.
+  why_not_always: >-
+    A join returns the parent columns repeated once per child row, so a wide parent
+    with many children moves more bytes over the wire. When the loop runs over a
+    handful of rows, the extra queries cost less than the duplication.
+
+common_misconception: >-
+  That the problem is the loop. The loop is fine. The problem is that a database
+  round trip sits inside it, and round trips do not get cheaper when the query is
+  simple.
