@@ -290,3 +290,13 @@ what makes `/plugin marketplace add terranicgerald/lemonake` followed by
 `/plugin install lemonake` work without a clone. It does not install the
 Python package, only the hook and the skill; the CLI the skill shells out to
 still needs the `npx` installer or a manual `pip install` (see §21).
+
+The first published version failed `/plugin install` outright: `author:
+Invalid input: expected object, received string`. The per-plugin `author`
+field in `marketplace.json` is not the same shape as the top-level `owner`
+field, and it is not the same shape as `plugin.json`'s own `author`, which is
+already an object — a plain string author name, valid in some other plugin
+manifest shape, is not valid here. Fixed to the `{name, email, url}` object.
+This was only caught because a real `/plugin install` was attempted against
+the pushed repo; nothing in the test suite parses `marketplace.json` at all,
+since it has no schema file the way `concept.schema.json` does for concepts.
