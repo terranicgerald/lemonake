@@ -257,3 +257,36 @@ matrix suite, the wheel-install test, and a concepts job that runs
 `test_concepts.py` and `test_gate.py` on their own, because a contributor's
 first pull request is usually a new concept file and that job is what tells them
 their `do_not_say` is missing the fabrication guard.
+
+## 21. The npx installer uses a private venv, not `pip install --user`.
+
+The first version shelled out to `pip install --user`. On this machine, like
+most current distros, that failed outright: `error: externally-managed-
+environment` (PEP 668). A public installer that fails on its first real test
+is not an installer.
+
+`scripts/install.js` now runs `python3 -m venv ~/.local/share/lemonake/venv`
+and installs into that, which PEP 668 does not restrict. It links
+`~/.local/bin/lemonake` to the venv's binary so the CLI works standalone, and
+copies `.claude-plugin/`, `hooks/` and `skills/` into
+`~/.claude/plugins/lemonake/` so the plugin loads without a separate clone.
+
+`hooks.json` invokes the plain `python3` on PATH, which does not know the venv
+exists. `hooks/post_tool_use.py` appends the venv's `site-packages` to
+`sys.path` itself, after the existing checkout fallback, if it finds one at
+that fixed path. Verified end to end: a bare system `python3` (no `pyyaml`
+installed globally) ran the hook against a planted JS SQL-injection fixture
+after only the venv existed, and it fired correctly.
+
+Nothing is written outside the venv, the plugin directory and the one symlink;
+no shell profile is edited. `npx github:terranicgerald/lemonake` needs no npm
+registry publish, since `npx` runs directly from a git ref.
+
+## 22. `.claude-plugin/marketplace.json` was added alongside `plugin.json`.
+
+A single-plugin repo can carry both: `plugin.json` describes the plugin,
+`marketplace.json` at the repo root lists it with `"source": "./"`. This is
+what makes `/plugin marketplace add terranicgerald/lemonake` followed by
+`/plugin install lemonake` work without a clone. It does not install the
+Python package, only the hook and the skill; the CLI the skill shells out to
+still needs the `npx` installer or a manual `pip install` (see §21).

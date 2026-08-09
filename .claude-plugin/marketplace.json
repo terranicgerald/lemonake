@@ -1,0 +1,22 @@
+{
+  "name": "lemonake",
+  "owner": {
+    "name": "terranicgerald",
+    "email": "signleft66@gmail.com",
+    "url": "https://github.com/terranicgerald"
+  },
+  "plugins": [
+    {
+      "name": "lemonake",
+      "source": "./",
+      "description": "Reads code as your agent writes it and tells you when it shipped something exploitable.",
+      "version": "0.1.0",
+      "author": "terranicgerald",
+      "homepage": "https://github.com/terranicgerald/lemonake",
+      "repository": "https://github.com/terranicgerald/lemonake",
+      "license": "MIT",
+      "category": "security",
+      "tags": ["security", "code-review", "education", "hooks"]
+    }
+  ]
+}

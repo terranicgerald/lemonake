@@ -21,6 +21,18 @@ _SRC = Path(__file__).resolve().parent.parent / "src"
 if _SRC.is_dir() and str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
+# The npx installer creates a private venv (system Python is often
+# externally-managed and refuses a bare `pip install`) but hooks.json invokes
+# the plain `python3` on PATH, which knows nothing about that venv. Borrow its
+# site-packages directly: same interpreter version that built the venv, so the
+# ABI matches.
+_VENV_SITE = Path.home() / ".local" / "share" / "lemonake" / "venv" / "lib"
+if _VENV_SITE.is_dir():
+    _tag = f"python{sys.version_info.major}.{sys.version_info.minor}"
+    _site_packages = _VENV_SITE / _tag / "site-packages"
+    if _site_packages.is_dir() and str(_site_packages) not in sys.path:
+        sys.path.append(str(_site_packages))
+
 
 def main() -> int:
     if os.environ.get("LEMONAKE_DISABLE") == "1":

@@ -74,7 +74,34 @@ worth spending one of six slots on, you should not see it.
 
 ## Install
 
-**As a plugin** (recommended):
+**One command**, no clone, no manual pip install:
+
+```bash
+npx github:terranicgerald/lemonake
+```
+
+This creates a private virtualenv at `~/.local/share/lemonake/venv` (most
+distros mark the system Python externally-managed and refuse a bare `pip
+install`), installs lemonake into it, writes the plugin bundle to
+`~/.claude/plugins/lemonake`, and links a `lemonake` command into
+`~/.local/bin`. Nothing is written outside those three locations, and no shell
+profile is edited. Restart Claude Code afterward. Requires Node 16+ (for the
+installer itself) and Python 3.11+.
+
+**Through the plugin marketplace**, if you would rather use Claude Code's own
+mechanism and skip the Python install:
+
+```
+/plugin marketplace add terranicgerald/lemonake
+/plugin install lemonake
+```
+
+This registers the hook and the skill. The `lemonake` CLI itself still needs
+`pip install`, since the skill shells out to it to render lessons — either run
+the `npx` command above once, or `pip install -e ~/.claude/plugins/lemonake`
+after a manual clone.
+
+**As a plugin, cloned by hand**:
 
 ```bash
 git clone https://github.com/terranicgerald/lemonake ~/.claude/plugins/lemonake

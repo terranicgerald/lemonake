@@ -1,0 +1,46 @@
+{
+  "name": "lemonake",
+  "version": "0.1.0",
+  "description": "Reads code as your coding agent writes it and tells you when it shipped something exploitable. Installer for the Claude Code plugin.",
+  "bin": {
+    "lemonake": "scripts/install.js"
+  },
+  "files": [
+    "scripts",
+    "src",
+    "hooks",
+    "skills",
+    "concepts",
+    "schema",
+    ".claude-plugin",
+    "pyproject.toml",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=16"
+  },
+  "os": [
+    "darwin",
+    "linux"
+  ],
+  "author": {
+    "name": "terranicgerald",
+    "email": "signleft66@gmail.com",
+    "url": "https://github.com/terranicgerald"
+  },
+  "homepage": "https://github.com/terranicgerald/lemonake",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/terranicgerald/lemonake.git"
+  },
+  "bugs": "https://github.com/terranicgerald/lemonake/issues",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "claude-code-plugin",
+    "security",
+    "code-review",
+    "hooks"
+  ]
+}
